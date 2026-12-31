@@ -3,6 +3,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const biologyQuestions = require("./biology-questions.js");
+const {
+  avatarPresets,
+  botBscores,
+  getBscore,
+  getRatedGames,
+  initialBscore,
+  parseAvatar,
+  publicGameProfile,
+  publicProfile,
+  sanitizeUnlockedMoves,
+  uniqueMovePrices,
+  updateBscore,
+  validateCredentials
+} = require("./lib/account-rules.cjs");
 
 const port = Number(process.env.PORT) || 3000;
 const rooms = new Map();
@@ -14,10 +28,6 @@ const sessions = new Map();
 const matchmakingQueues = new Map();
 const matchmakingStreams = new Map();
 const allowedTimeControls = [60, 180, 300, 600, 900, 1800, 3600];
-const uniqueMovePrices = { castle: 6, tower: 10 };
-const initialBscore = 1200;
-const ratingKFactor = 32;
-const botBscores = { easy: 600, medium: 1200, hard: 1800 };
 const publicFiles = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
@@ -47,43 +57,6 @@ function saveUsers() {
   fs.renameSync(temporaryFile, usersFile);
 }
 
-function publicProfile(user) {
-  return {
-    username: user.username,
-    avatarPreset: user.avatarPreset,
-    avatarUrl: user.avatarUrl,
-    bpoints: Number.isSafeInteger(user.bpoints) && user.bpoints >= 0 ? user.bpoints : 0,
-    bscore: getBscore(user),
-    ratedGames: getRatedGames(user),
-    unlockedMoves: sanitizeUnlockedMoves(user.unlockedMoves)
-  };
-}
-
-function publicGameProfile(user) {
-  return {
-    username: user.username,
-    avatarPreset: user.avatarPreset,
-    avatarUrl: user.avatarUrl,
-    bscore: getBscore(user),
-    ratedGames: getRatedGames(user),
-    unlockedMoves: sanitizeUnlockedMoves(user.unlockedMoves)
-  };
-}
-
-function getBscore(user) {
-  return Number.isSafeInteger(user?.bscore) && user.bscore >= 0 ? user.bscore : initialBscore;
-}
-
-function getRatedGames(user) {
-  return Number.isSafeInteger(user?.ratedGames) && user.ratedGames >= 0 ? user.ratedGames : 0;
-}
-
-function updateBscore(user, opponentBscore, score) {
-  const expectedScore = 1 / (1 + 10 ** ((opponentBscore - getBscore(user)) / 400));
-  user.bscore = Math.max(0, Math.round(getBscore(user) + ratingKFactor * (score - expectedScore)));
-  user.ratedGames = getRatedGames(user) + 1;
-}
-
 function applyRoomRatings(room) {
   if (room.ratingsApplied) return;
   const white = room.players.w;
@@ -110,12 +83,6 @@ function applyRoomRatings(room) {
   room.ratingsApplied = true;
 }
 
-function sanitizeUnlockedMoves(moves) {
-  return Array.isArray(moves)
-    ? [...new Set(moves.filter(move => Object.prototype.hasOwnProperty.call(uniqueMovePrices, move)))]
-    : [];
-}
-
 function playerUnlockedMoves(player) {
   return player?.profile ? sanitizeUnlockedMoves(player.profile.unlockedMoves) : sanitizeUnlockedMoves(player?.unlockedMoves);
 }
@@ -131,33 +98,8 @@ function createSession(user) {
   return { sessionToken: token, user: publicProfile(user) };
 }
 
-function validateCredentials(username, password) {
-  if (typeof username !== "string" || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-    throw Object.assign(new Error("Username must be 3–20 letters, numbers, or underscores."), { status: 400 });
-  }
-  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
-    throw Object.assign(new Error("Password must be 8–128 characters."), { status: 400 });
-  }
-}
-
 function saveAvatar(dataUrl) {
-  if (typeof dataUrl !== "string" || dataUrl.length > 1_500_000) {
-    throw Object.assign(new Error("Profile image is too large (maximum 1 MB)."), { status: 400 });
-  }
-  const match = dataUrl.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
-  if (!match) throw Object.assign(new Error("Choose a PNG, JPEG, or WebP profile image."), { status: 400 });
-  const mime = match[1] === "jpeg" ? "image/jpeg" : `image/${match[1]}`;
-  const contents = Buffer.from(match[2], "base64");
-  if (contents.length > 1_000_000) {
-    throw Object.assign(new Error("Profile image is too large (maximum 1 MB)."), { status: 400 });
-  }
-  const validSignature = mime === "image/png"
-    ? contents.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-    : mime === "image/jpeg"
-      ? contents[0] === 255 && contents[1] === 216 && contents[2] === 255
-      : contents.toString("ascii", 0, 4) === "RIFF" && contents.toString("ascii", 8, 12) === "WEBP";
-  if (!validSignature) throw Object.assign(new Error("The selected file is not a valid image."), { status: 400 });
-  const extension = mime === "image/jpeg" ? "jpg" : match[1];
+  const { contents, extension } = parseAvatar(dataUrl);
   const fileName = `${crypto.randomUUID()}.${extension}`;
   fs.mkdirSync(avatarsDirectory, { recursive: true });
   fs.writeFileSync(path.join(avatarsDirectory, fileName), contents, { flag: "wx", mode: 0o644 });
@@ -437,7 +379,8 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (request.method === "GET" && url.pathname === "/api/account/me") {
-    const user = getSession(url.searchParams.get("token"));
+    const bearer = request.headers.authorization?.match(/^Bearer (\S+)$/i);
+    const user = getSession(bearer?.[1] ?? url.searchParams.get("token"));
     if (!user) {
       sendJson(response, 401, { error: "Sign in to continue." });
       return;
@@ -483,7 +426,7 @@ const server = http.createServer(async (request, response) => {
           normalizedUsername,
           salt: salt.toString("hex"),
           passwordHash: crypto.scryptSync(body.password, salt, 64).toString("hex"),
-          avatarPreset: ["leaf", "dna", "owl", "flask", "pawn"].includes(body.avatarPreset) ? body.avatarPreset : "leaf",
+          avatarPreset: avatarPresets.includes(body.avatarPreset) ? body.avatarPreset : "leaf",
           avatarUrl: body.avatarDataUrl ? saveAvatar(body.avatarDataUrl) : null,
           bpoints: 0,
           bscore: initialBscore,
@@ -525,7 +468,7 @@ const server = http.createServer(async (request, response) => {
         const user = getSession(body.sessionToken);
         if (!user) throw Object.assign(new Error("Sign in to update your profile."), { status: 401 });
         if (body.avatarDataUrl) user.avatarUrl = saveAvatar(body.avatarDataUrl);
-        if (["leaf", "dna", "owl", "flask", "pawn"].includes(body.avatarPreset)) {
+        if (avatarPresets.includes(body.avatarPreset)) {
           user.avatarPreset = body.avatarPreset;
           if (!body.avatarDataUrl) user.avatarUrl = null;
         }

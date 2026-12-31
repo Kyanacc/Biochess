@@ -1,0 +1,9 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = "mkdir -p public && cp index.html styles.css game.js biology-questions.js public/ && cp -R assets public/"
+  publish = "public"
+
+[dev]
+  framework = "#static"
+  publish = "."

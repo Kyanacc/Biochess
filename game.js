@@ -159,6 +159,7 @@ const awardedBpointsMatches = new Set();
 const pendingBotRatings = new Set();
 const ratedBotMatches = new Set();
 let leaderboardSort = "bscore";
+let leaderboardRequest = null;
 
 function initialBoard() {
   return [
@@ -268,11 +269,15 @@ function showAuthPanel(mode) {
 }
 
 async function loadLeaderboard() {
-  leaderboardMessage.textContent = "";
+  leaderboardRequest?.abort();
+  leaderboardRequest = new AbortController();
+  const { signal } = leaderboardRequest;
+  leaderboardMessage.textContent = "Loading leaderboard…";
   try {
-    const response = await fetch(`/api/leaderboard?sort=${leaderboardSort}`);
+    const response = await fetch(`/api/leaderboard?sort=${leaderboardSort}`, { signal });
+    if (!response.ok) throw new Error("Could not load the leaderboard. Please try again.");
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not load the leaderboard.");
+    if (signal.aborted) return;
     leaderboardList.replaceChildren();
     for (const player of result.leaderboard) {
       const item = document.createElement("li");
@@ -302,11 +307,14 @@ async function loadLeaderboard() {
     }
     if (result.leaderboard.length === 0) {
       leaderboardMessage.textContent = "No signed-in players yet. Create an account to join.";
+    } else {
+      leaderboardMessage.textContent = "";
     }
   } catch (error) {
+    if (signal.aborted) return;
     console.error("Could not load the leaderboard:", error);
     leaderboardList.replaceChildren();
-    leaderboardMessage.textContent = `Leaderboard unavailable: ${error.message}`;
+    leaderboardMessage.textContent = "Could not load the leaderboard. Please try again.";
   }
 }
 
@@ -614,7 +622,9 @@ async function restoreAccountSession() {
     return;
   }
   try {
-    const response = await fetch(`/api/account/me?token=${encodeURIComponent(accountSessionToken)}`);
+    const response = await fetch("/api/account/me", {
+      headers: { authorization: `Bearer ${accountSessionToken}` }
+    });
     const result = await response.json();
     if (response.status === 401) {
       accountSessionToken = null;
@@ -2338,6 +2348,7 @@ saveProfileButton.addEventListener("click", async () => {
     profileAvatarDataUrl = null;
     profileAvatarUpload.value = "";
     updateAccountControls();
+    void loadLeaderboard();
     render();
   } catch (error) {
     profileError.textContent = error.message;
