@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biochess</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/biochess-logo.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <nav class="platform-nav" aria-label="Main navigation">
+      <a class="platform-nav-logo" href="#board" aria-label="Biochess play">
+        <img src="/assets/biochess-logo.svg" alt="">
+      </a>
+      <a class="platform-nav-link active" href="#board" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z"/></svg>
+        <span>Play</span>
+      </a>
+      <a class="platform-nav-link" href="#historyList">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h7"/><path d="M3 5h.01M3 10h.01M3 15h.01M3 20h.01"/></svg>
+        <span>Moves</span>
+      </a>
+    </nav>
+
+    <section class="game-panel" aria-label="Biochess game">
+      <header class="topbar">
+        <div class="brand" aria-label="Biochess">
+          <img class="brand-mark" src="/assets/biochess-logo.svg" alt="">
+          <span>Biochess</span>
+        </div>
+        <button class="icon-button" id="newGameButton" type="button" title="Main menu" aria-label="Main menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.34 5.66M20 4v7h-7"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="player-row player-black">
+        <div class="avatar">B</div>
+        <div class="player-info">
+          <strong>Black</strong>
+          <span id="blackStatus">Ready</span>
+          <span class="player-rating" id="blackRating"></span>
+        </div>
+        <div class="captured" id="blackCaptured" aria-label="Pieces captured by black"></div>
+        <div class="player-clock" id="blackClock" aria-label="Black time remaining">05:00</div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="Chessboard"></div>
+      </div>
+
+      <div class="player-row player-white">
+        <div class="avatar">W</div>
+        <div class="player-info">
+          <strong>White</strong>
+          <span id="whiteStatus">Ready</span>
+          <span class="player-rating" id="whiteRating"></span>
+        </div>
+        <div class="captured" id="whiteCaptured" aria-label="Pieces captured by white"></div>
+        <div class="player-clock" id="whiteClock" aria-label="White time remaining">05:00</div>
+      </div>
+
+      <div class="status-bar">
+        <div class="turn-indicator" id="turnIndicator">
+          <span class="turn-dot"></span>
+          <span id="statusText">White to move</span>
+        </div>
+        <div class="game-actions">
+          <button class="text-button" id="undoButton" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6"/>
+            </svg>
+            Undo
+          </button>
+          <button class="text-button surrender-button" id="surrenderButton" type="button" hidden>Surrender</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="history-panel" aria-label="Move history">
+      <div class="history-header">
+        <h1>Move history</h1>
+        <span id="moveCount">0 moves</span>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="empty-history">
+          <span class="empty-icon">♟</span>
+          <p>No moves yet</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop start-screen" id="startScreen">
+    <div class="modal start-modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div id="modePicker">
+        <div class="start-brand">
+          <img src="/assets/biochess-logo.svg" alt="">
+          <div><h2 id="welcomeTitle">Play Biochess</h2><p>Chess with a little biology in the mix.</p></div>
+        </div>
+        <section class="account-card" aria-label="Biochess account">
+          <div id="signedOutActions">
+            <p class="start-section-title">Play with your profile</p>
+            <div class="account-action-row">
+              <button class="primary-button" id="signUpButton" type="button">Sign up</button>
+              <button class="secondary-button" id="signInButton" type="button">Log in</button>
+            </div>
+          </div>
+          <div id="signedInActions" hidden>
+            <div class="profile-summary">
+              <div class="profile-avatar" id="profileAvatarPreview">🌿</div>
+              <div><strong id="profileUsername"></strong><span id="profileRating">Bscore 1200 · 0 rated games</span></div>
+              <button class="back-button" id="logOutButton" type="button">Log out</button>
+            </div>
+            <div class="profile-edit">
+              <label class="time-control-label" for="profileAvatarPreset">Profile picture</label>
+              <select class="time-control-select" id="profileAvatarPreset">
+                <option value="leaf">Leaf</option><option value="dna">DNA</option><option value="owl">Owl</option><option value="flask">Flask</option><option value="pawn">Chess pawn</option>
+              </select>
+              <label class="time-control-label" for="profileAvatarUpload">Or upload a picture (PNG, JPEG, WebP; max 1 MB)</label>
+              <input id="profileAvatarUpload" class="avatar-upload" type="file" accept="image/png,image/jpeg,image/webp">
+              <button class="secondary-button" id="saveProfileButton" type="button">Save profile picture</button>
+              <p class="form-error" id="profileError" role="alert"></p>
+            </div>
+          </div>
+          <div class="auth-panel" id="authPanel" hidden>
+            <div class="auth-tabs">
+              <button class="auth-tab active" id="loginTabButton" type="button">Log in</button>
+              <button class="auth-tab" id="registerTabButton" type="button">Sign up</button>
+              <button class="back-button" id="closeAuthButton" type="button">Close</button>
+            </div>
+            <form id="loginForm" class="auth-form">
+              <label class="time-control-label" for="loginUsername">Username</label>
+              <input class="time-control-select" id="loginUsername" name="username" minlength="3" maxlength="20" autocomplete="username" required>
+              <label class="time-control-label" for="loginPassword">Password</label>
+              <input class="time-control-select" id="loginPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required>
+              <button class="primary-button mode-button" type="submit">Log in</button>
+            </form>
+            <form id="registerForm" class="auth-form" hidden>
+              <label class="time-control-label" for="registerUsername">Username</label>
+              <input class="time-control-select" id="registerUsername" name="username" minlength="3" maxlength="20" autocomplete="username" required>
+              <label class="time-control-label" for="registerPassword">Password (at least 8 characters)</label>
+              <input class="time-control-select" id="registerPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+              <label class="time-control-label" for="registerAvatarPreset">Profile picture</label>
+              <select class="time-control-select" id="registerAvatarPreset">
+                <option value="leaf">Leaf</option><option value="dna">DNA</option><option value="owl">Owl</option><option value="flask">Flask</option><option value="pawn">Chess pawn</option>
+              </select>
+              <label class="time-control-label" for="registerAvatarUpload">Optional picture upload (PNG, JPEG, WebP; max 1 MB)</label>
+              <input id="registerAvatarUpload" class="avatar-upload" type="file" accept="image/png,image/jpeg,image/webp">
+              <button class="primary-button mode-button" type="submit">Create account</button>
+            </form>
+            <p class="form-error" id="authError" role="alert"></p>
+          </div>
+        </section>
+        <div class="start-play-grid">
+          <section class="start-play-card">
+            <h3>Play a bot</h3>
+            <p>Choose a level and start a game.</p>
+            <label class="time-control-label" for="botDifficultySelect">Bot strength</label>
+            <select class="time-control-select" id="botDifficultySelect">
+              <option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option>
+            </select>
+            <label class="time-control-label" for="botTimeControlSelect">Time per player</label>
+            <select class="time-control-select" id="botTimeControlSelect">
+              <option value="60">1 minute</option><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">60 minutes</option>
+            </select>
+            <button class="primary-button mode-button" id="playBotButton" type="button">Play bot</button>
+          </section>
+          <section class="start-play-card">
+            <h3>Find a player</h3>
+            <p>Match with someone who chose the same clock.</p>
+            <label class="time-control-label" for="matchTimeControlSelect">Time per player</label>
+            <select class="time-control-select" id="matchTimeControlSelect">
+              <option value="60">1 minute</option><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">60 minutes</option>
+            </select>
+            <button class="primary-button mode-button" id="matchmakingButton" type="button">Find a match</button>
+            <button class="secondary-button mode-button" id="cancelMatchmakingButton" type="button" hidden>Cancel search</button>
+            <p id="matchmakingStatus" class="matchmaking-status" role="status"></p>
+          </section>
+        </div>
+        <section class="bpoints-shop" aria-labelledby="bpointsShopTitle">
+          <div class="bpoints-shop-heading">
+            <div class="bpoints-wallet">
+              <span class="bpoints-mark" aria-hidden="true"><span class="bpoints-mark-letter">B</span><span class="bpoints-clover">🍀</span></span>
+              <div>
+                <h3 id="bpointsShopTitle">Bpoints Shop</h3>
+                <strong><span id="bpointsBalance">0</span> Bpoints</strong>
+                <span class="bpoints-wallet-label" id="bpointsWalletLabel">Guest wallet · this device</span>
+              </div>
+            </div>
+            <p class="bpoints-earn-rules">Win +2 · Loss +1 · Draw +0</p>
+          </div>
+          <div class="bpoints-items">
+            <article class="bpoints-item">
+              <div>
+                <h4>King's castle</h4>
+                <p>Permanently unlock castling.</p>
+              </div>
+              <span class="bpoints-price">6 Bpoints</span>
+              <button class="secondary-button bpoints-buy-button" id="buyCastleButton" type="button" disabled>Buy castling</button>
+            </article>
+            <article class="bpoints-item">
+              <div>
+                <h4>Tower combination</h4>
+                <p>Permanently unlock the bishop-rook tower.</p>
+              </div>
+              <span class="bpoints-price">10 Bpoints</span>
+              <button class="secondary-button bpoints-buy-button" id="buyTowerButton" type="button" disabled>Buy tower</button>
+            </article>
+          </div>
+          <p class="bpoints-shop-note">Same-device games share one wallet. Guest balances stay on this device.</p>
+          <p class="bpoints-shop-status" id="bpointsShopStatus" role="status" aria-live="polite"></p>
+        </section>
+        <section class="leaderboard" aria-labelledby="leaderboardTitle">
+          <div class="leaderboard-heading">
+            <div><h3 id="leaderboardTitle">Biochess leaderboard</h3><p>Signed-in players · top 100</p></div>
+            <div class="leaderboard-sort" role="group" aria-label="Leaderboard ranking">
+              <button class="leaderboard-sort-button active" id="sortBscoreButton" type="button" aria-pressed="true">Bscore</button>
+              <button class="leaderboard-sort-button" id="sortBpointsButton" type="button" aria-pressed="false">Bpoints</button>
+            </div>
+          </div>
+          <ol class="leaderboard-list" id="leaderboardList" aria-live="polite"></ol>
+          <p class="leaderboard-message" id="leaderboardMessage" role="status"></p>
+        </section>
+        <div class="start-secondary-actions">
+          <button class="secondary-button" id="sameDeviceButton" type="button">Same device</button>
+          <button class="secondary-button" id="onlineModeButton" type="button">Create or join party</button>
+        </div>
+      </div>
+      <div id="onlineMenu" hidden>
+        <h2>Play online</h2>
+        <p>Create a party and share its code, or join a friend's party.</p>
+        <button class="primary-button mode-button" id="createPartyButton" type="button">Create party</button>
+        <div class="join-party-form">
+          <label class="time-control-label" for="partyCodeInput">Party code</label>
+          <input class="time-control-select" id="partyCodeInput" type="text" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="Party code">
+          <button class="secondary-button mode-button" id="joinPartyButton" type="button">Join party</button>
+        </div>
+        <p class="form-error" id="onlineMenuError" role="alert"></p>
+        <button class="back-button" id="backToModesButton" type="button">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="onlineLobbyModal" hidden>
+    <div class="modal online-lobby-modal" role="dialog" aria-modal="true" aria-labelledby="onlineLobbyTitle">
+      <h2 id="onlineLobbyTitle">Party lobby</h2>
+      <p id="onlineLobbyMessage">Waiting for the other player to join...</p>
+      <div class="party-code-wrap" id="partyCodeWrap" hidden>
+        <span>Share this code</span>
+        <strong id="partyCodeDisplay"></strong>
+        <button class="secondary-button" id="copyPartyCodeButton" type="button">Copy code</button>
+      </div>
+      <div class="lobby-time-control" id="lobbyTimeControl" hidden>
+        <label class="time-control-label" for="onlineTimeControlSelect">Time per player</label>
+        <select class="time-control-select" id="onlineTimeControlSelect">
+          <option value="60">1 minute</option>
+          <option value="180">3 minutes</option>
+          <option value="300" selected>5 minutes</option>
+          <option value="600">10 minutes</option>
+          <option value="900">15 minutes</option>
+          <option value="1800">30 minutes</option>
+          <option value="3600">60 minutes</option>
+        </select>
+        <button class="primary-button" id="startOnlineGameButton" type="button" disabled>Start game</button>
+      </div>
+      <p class="form-error" id="lobbyError" role="alert"></p>
+      <button class="back-button" id="leavePartyButton" type="button">Leave party</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop coin-flip-backdrop" id="coinFlipModal" hidden>
+    <div class="modal coin-flip-modal" role="dialog" aria-modal="true" aria-labelledby="coinFlipTitle">
+      <div class="coin-toss" id="coinFlipVisual" aria-hidden="true">♞</div>
+      <h2 id="coinFlipTitle">Flipping for colors...</h2>
+      <p id="coinFlipMessage" aria-live="polite">The coin toss will decide which side you play.</p>
+      <button class="primary-button" id="coinFlipContinueButton" type="button" hidden>Continue to party</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="timeControlModal" role="presentation" hidden>
+    <div class="modal time-control-modal" role="dialog" aria-modal="true" aria-labelledby="timeControlTitle">
+      <div class="game-over-icon">♟</div>
+      <h2 id="timeControlTitle">Choose a time control</h2>
+      <p>Each player gets the same amount of time. Your clock runs only on your turn.</p>
+      <label class="time-control-label" for="timeControlSelect">Time per player</label>
+      <select class="time-control-select" id="timeControlSelect">
+        <option value="60">1 minute</option>
+        <option value="180">3 minutes</option>
+        <option value="300" selected>5 minutes</option>
+        <option value="600">10 minutes</option>
+        <option value="900">15 minutes</option>
+        <option value="1800">30 minutes</option>
+        <option value="3600">60 minutes</option>
+      </select>
+      <button class="primary-button" id="startGameButton" type="button">Start game</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="biologyQuizModal" hidden>
+    <div class="modal biology-quiz-card" id="biologyQuizCard" role="dialog" aria-modal="true" aria-labelledby="biologyQuizTitle">
+      <div class="quiz-kicker">BIOLOGY CHECKPOINT</div>
+      <h2 id="biologyQuizTitle">Answer to continue</h2>
+      <p class="quiz-turn-label" id="quizTurnLabel"></p>
+      <p class="quiz-question" id="quizQuestion"></p>
+      <div class="quiz-options" id="quizOptions"></div>
+      <p class="quiz-feedback" id="quizFeedback" role="status"></p>
+      <button class="text-button surrender-button quiz-surrender-button" id="quizSurrenderButton" type="button">Surrender</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="promotionModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+      <h2 id="promotionTitle">Promote pawn</h2>
+      <div class="promotion-options" id="promotionOptions"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="gameOverModal" hidden>
+    <div class="modal game-over-modal" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="game-over-icon" id="gameOverIcon">♚</div>
+      <h2 id="gameOverTitle">Checkmate</h2>
+      <p id="gameOverText"></p>
+      <button class="secondary-button" id="reviewGameButton" type="button" hidden>Review moves and scores</button>
+      <button class="primary-button" id="playAgainButton" type="button">Play again</button>
+      <button class="secondary-button" id="homeButton" type="button">Home</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop game-review-backdrop" id="gameReviewModal" hidden>
+    <div class="modal game-review-modal" role="dialog" aria-modal="true" aria-labelledby="gameReviewTitle">
+      <div class="game-review-header">
+        <div>
+          <div class="quiz-kicker">MATCH REVIEW</div>
+          <h2 id="gameReviewTitle">Move review and answer speed</h2>
+        </div>
+        <div class="game-review-actions">
+          <button class="secondary-button" id="reviewHomeButton" type="button">Home</button>
+          <button class="icon-button" id="closeGameReviewButton" type="button" aria-label="Close match review">×</button>
+        </div>
+      </div>
+      <p class="review-disclaimer">Quick rule-based estimates, not engine analysis. Move labels are for fun and may miss deeper tactics.</p>
+      <div class="review-scores" id="reviewScores"></div>
+      <h3>Move-by-move review</h3>
+      <div class="review-move-list" id="reviewMoveList"></div>
+    </div>
+  </div>
+
+  <script src="biology-questions.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

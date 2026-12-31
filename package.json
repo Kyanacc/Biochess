@@ -1,0 +1,12 @@
+{
+  "name": "biochess",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Biochess: chess with biology checkpoints and online party rooms",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

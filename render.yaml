@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: biochess
+    runtime: node
+    region: singapore
+    numInstances: 1
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: biochess-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
